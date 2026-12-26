@@ -33,7 +33,7 @@ description: >-
    ```powershell
    python "<skill_dir>/scripts/inspect_sts2_mod.py" "<mod_path>" --out "<work_dir>/mod_inspect.json"
    ```
-3. 核对输出：Mod ID、版本号、依赖列表、角色 ID、卡牌/遗物/能力数量、英/中本地化条数。若缺少前置依赖 DLL，先向用户确认路径再继续。
+3. 核对输出：Mod ID、版本号、依赖列表、角色 ID、卡牌/遗物/能力/药水数量，以及是否包含**新事件（`events`）、新地图/新幕（`acts`）、新敌人/遭遇（`monsters / encounters`）**和 `.pck` 英/中本地化条数。若缺少前置依赖 DLL，先向用户确认路径再继续。
 
 ### 阶段 2：从 GitHub 拉取最新版 SpireNet / SpireAdvisor
 1. 拉取上游仓库（新建独立工作目录，绝不覆盖用户现有已跑出的训练存档）：
@@ -44,11 +44,11 @@ description: >-
 
 ### 阶段 3：适配 Mod 到 SpireHost（无头宿主）与 SpireAdvisor
 详细避坑规则见 [references/colab_pitfalls_and_fixes.md](references/colab_pitfalls_and_fixes.md)，核心步骤：
-1. **游戏 DLL 与依赖集成**：将 Mod `.dll` 与前置依赖库放入 `game/`，更新 `game/pools.txt`（注意通过自定义 Attribute 注册、未进默认池的遗物/卡牌）。
-2. **本地化合并与哈希登记**：从 Mod `.pck`（Godot PCK v2/v3）提取英文 6 张本地化表并入 `game/fair-localization-eng.json`，计算新 SHA256 并登记到 `SpireHost.Core/Boot/Bootstraps.cs`。
-3. **无头兼容性检查**：仅在真机启动报错时添加最小化 Harmony 隔离补丁（屏蔽 Godot 节点/渲染空指针），**严禁修改游戏核心规则或引入 SL/偷看抽牌堆**。
-4. **词表增量追加（Append-Only）**：保持已有词条 ID 不变，仅在末尾追加新角色/新卡牌/新遗物/新能力；同步更新 Python 侧所有 `vocab_hash` / `catalog_hash` 校验点与 `removal-ratings.json`。
-5. **编译与本地真机冒烟验证**：编译 `SpireHost.dll`，用新角色在本地 CPU 至少跑通 **1～2 局完整对局**，确认零启动异常、零协议错误。
+1. **游戏 DLL 与依赖集成**：将 Mod `.dll` 与前置依赖库放入 `game/`，更新 `game/pools.txt`（注意通过自定义 Attribute 注册的遗物/卡牌，以及 Mod 新增的**事件池、遭遇池、新幕（Act）池、药水池**）。
+2. **本地化合并与哈希登记**：从 Mod `.pck`（Godot PCK v2/v3）提取英文全部本地化表（含 `cards / relics / powers / potions / characters / events / acts / encounters / monsters`）并入 `game/fair-localization-eng.json`，计算新 SHA256 并登记到 `SpireHost.Core/Boot/Bootstraps.cs`。
+3. **无头兼容性检查（含新事件与新地图）**：仅在真机启动或对局报错时添加最小化 Harmony 隔离补丁（屏蔽 Godot 节点/渲染空指针、或新事件中依赖前台 UI 的特殊弹窗/动画回调），**严禁修改游戏核心规则或引入 SL/偷看抽牌堆**。
+4. **词表增量追加（Append-Only）**：保持已有词条 ID 不变，仅在末尾追加新角色、新卡牌、新遗物、新能力、新药水，以及（若 Mod 包含）新 **`event`、`event_page`、`act`、`encounter`、`monster`** 词条；同步更新 Python 侧所有 `vocab_hash` / `catalog_hash` 校验点与 `removal-ratings.json`。
+5. **编译与本地真机冒烟验证**：编译 `SpireHost.dll`，用新角色在本地 CPU 至少跑通 **1～2 局完整对局**，确认零启动异常、零协议错误；**若 Mod 包含新事件或新地图（Act）**，需额外确认对局能正常进入并完成新事件选项与新幕地图推进（不出现未知 `event_page` / `act` ID 或未处理交互）。
 6. **适配最新版 SpireAdvisor**：
    - 保留上游最新版 `SpireAdvisor` 的 `server/spire/model.py`（切勿用旧版 `model.py` 整文件覆盖，防止丢失 `batch_fast_flags_from_encoded` 等新符号）；
    - 将新词表/目录及（若有）自定义机制模块以增量补丁方式合入 `SpireAdvisor/server/`；

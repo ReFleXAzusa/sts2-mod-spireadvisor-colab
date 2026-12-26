@@ -43,6 +43,7 @@ python scripts/render_user_guide_pdf.py \
 ```
 
 ## 核心特性
+- **全内容检测与适配支持**：支持检测并适配 Mod 新增的**角色、卡牌、遗物、能力、药水**，以及**新事件（`events / event_page`）、新地图/新幕（`acts`）与新敌人/遭遇（`monsters / encounters`）**的词表追加、池注册与本地化合并。（注：若 Mod 事件包含非常规自定义 Godot UI 小游戏或特殊弹窗，仍需在无头宿主 `SpireHost` 中按实测报错补充最小化 Harmony 兼容补丁。）
 - **上游同步**：直接从 `https://github.com/YuuLuo/spirenet` 拉取最新版 SpireNet / SpireAdvisor，保留上游最新推理符号做增量适配。
 - **Colab 无头训练避坑全内置**：包含 `.NET 9` `/proc/self/cgroup` `LD_PRELOAD` 垫片、CUDA Graphs 禁用、`setsid nohup`、Google Drive 增量同步（含 `ckpt/latest.pt`、`exit_bank/`、`macro3_pilot/`）。
 - **纯单局 No-SL 规范**：严格不偷看抽牌堆、不 SL，提供 500 局盲测与卡牌抓率排行规范。

@@ -43,3 +43,20 @@
   - Offset 24: `file_base` (`uint64`)
   - Offset 32: `dir_offset` (`uint64`)
   - 跳转至 `dir_offset`，读取 `n_files` (`uint32`)，每条记录为 `path_len (u32) + path + ofs (u64) + size (u64) + md5 (16B) + flags (4B)`，文件实际偏移为 `file_base + ofs`。
+
+## 5. 大型内容 Mod：新事件 / 新地图（Act）/ 新遭遇适配清单
+
+当 `inspect_sts2_mod.py` 检测到 `has_custom_content` 中 `events / acts / encounters / monsters / potions` 为 `true` 时，必须按以下清单逐项核对：
+
+1. **词表（`vocab.json` & `catalog.json`）append-only 追加**：
+   - 新事件：`event`（事件 ID）+ `event_page`（事件所有页面 key，否则打开事件页会报未知 `EVENT_PAGE_KEY`）；
+   - 新地图/新幕：`act`（新 Act ID）+ `encounter`（所有小怪/精英/Boss 遭遇 ID）+ `monster`（怪物模型 ID）；
+   - 新药水：`potion`。
+2. **`game/pools.txt` 注册**：
+   - 将新事件、新遭遇、新 Act 与新药水按 `SpireHost` 池格式登记，确保无头开局和地图生成能抽到新内容。
+3. **本地化合并**：
+   - 将 `.pck` 中的 `events.json`、`acts.json`、`encounters.json`、`monsters.json`、`potions.json` 英文表一并合并进 `game/fair-localization-eng.json` 并刷新 `Bootstraps.cs` SHA-256。
+4. **无头交互边界**：
+   - 普通多选事件选项（`Kind.EVENT`）与标准选牌事件（`Kind.CARD_SELECT`）由 `SpireHost` 原生支持；
+   - 若新事件包含**自定义非标准 Godot UI 小游戏或特殊异步弹窗**，需在 `SpireHost.Core/Boot/` 中按实测调用栈补充最小化 Harmony 无头适配补丁（不得跳过正常收益/代价或破坏规则）。
+

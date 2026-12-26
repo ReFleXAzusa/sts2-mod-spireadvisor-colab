@@ -65,6 +65,11 @@ def inspect_mod(target: Path) -> dict[str, Any]:
     relic_ids: list[str] = []
     power_ids: list[str] = []
     char_ids: list[str] = []
+    potion_ids: list[str] = []
+    event_ids: list[str] = []
+    act_ids: list[str] = []
+    encounter_ids: list[str] = []
+    monster_ids: list[str] = []
 
     for name, raw in sorted(files.items()):
         low = name.lower()
@@ -87,14 +92,25 @@ def inspect_mod(target: Path) -> dict[str, Any]:
                 titles = [k[:-6] for k in tbl if k.endswith(".title")]
                 loc_summary[lp] = {"keys": len(tbl), "titles": len(titles)}
                 if "/eng/" in lp.lower():
-                    if lp.lower().endswith("/cards.json"):
+                    fname = lp.lower().rsplit("/", 1)[-1]
+                    if fname == "cards.json":
                         card_ids = sorted(titles)
-                    elif lp.lower().endswith("/relics.json"):
+                    elif fname == "relics.json":
                         relic_ids = sorted(titles)
-                    elif lp.lower().endswith("/powers.json"):
+                    elif fname == "powers.json":
                         power_ids = sorted(titles)
-                    elif lp.lower().endswith("/characters.json"):
+                    elif fname == "characters.json":
                         char_ids = sorted(titles)
+                    elif fname == "potions.json":
+                        potion_ids = sorted(titles)
+                    elif fname == "events.json":
+                        event_ids = sorted({k.split(".", 1)[0] for k in tbl})
+                    elif fname == "acts.json":
+                        act_ids = sorted({k.split(".", 1)[0] for k in tbl})
+                    elif fname == "encounters.json":
+                        encounter_ids = sorted({k.split(".", 1)[0] for k in tbl})
+                    elif fname == "monsters.json":
+                        monster_ids = sorted({k.split(".", 1)[0] for k in tbl})
 
     return {
         "source": str(target),
@@ -106,8 +122,24 @@ def inspect_mod(target: Path) -> dict[str, Any]:
             "cards": len(card_ids),
             "relics": len(relic_ids),
             "powers": len(power_ids),
+            "potions": len(potion_ids),
+            "events": len(event_ids),
+            "acts": len(act_ids),
+            "encounters": len(encounter_ids),
+            "monsters": len(monster_ids),
+        },
+        "has_custom_content": {
+            "events": bool(event_ids),
+            "acts": bool(act_ids),
+            "encounters": bool(encounter_ids),
+            "monsters": bool(monster_ids),
+            "potions": bool(potion_ids),
         },
         "characters": char_ids,
+        "events": event_ids,
+        "acts": act_ids,
+        "encounters": encounter_ids,
+        "monsters": monster_ids,
         "sample_cards": card_ids[:10],
         "sample_relics": relic_ids[:10],
     }
