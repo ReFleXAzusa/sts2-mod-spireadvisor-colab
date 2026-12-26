@@ -1,36 +1,46 @@
 # sts2-mod-spireadvisor-colab
 
-一个面向 **Slay the Spire 2 (STS2)** 角色 Mod 的 Agent Skill：提交任意 STS2 Mod（`.zip` 或文件夹），引导 AI 代理自动从 GitHub 拉取最新版 [SpireNet / SpireAdvisor](https://github.com/YuuLuo/spirenet) 进行适配，构建可在 Google Colab / Kaggle 运行的无头强化学习训练与盲测套件（`.pyz` + `.ipynb`）、更新 Windows 本地 `SpireAdvisor` 安装包，并自动生成中文 A4 PDF 操作指导书。
+**English** | [简体中文](README_ZH.md)
 
-## 目录结构
+An Agent Skill for **Slay the Spire 2 (STS2)** character/content mods: submit any STS2 mod (`.zip` or folder) to guide an AI coding agent through automatically pulling the latest [SpireNet / SpireAdvisor](https://github.com/YuuLuo/spirenet) from GitHub, adapting the mod to the headless simulator (`SpireHost`) and `SpireAdvisor`, packaging a self-contained Google Colab / Kaggle headless RL training & blind-evaluation kit (`.pyz` + `.ipynb`), and generating a step-by-step Chinese A4 PDF user guide.
+
+## Repository Structure
 
 ```text
 sts2-mod-spireadvisor-colab/
-├── SKILL.md                                # 6 阶段标准工作流与工程真实性门禁
+├── README.md                               # English documentation
+├── README_ZH.md                            # 简体中文文档
+├── SKILL.md                                # 6-stage workflow & engineering truthfulness gates
 ├── references/
-│   └── colab_pitfalls_and_fixes.md         # Colab/Kaggle/STS2/SpireAdvisor 实战避坑手册
+│   └── colab_pitfalls_and_fixes.md         # Battle-tested Colab / Kaggle / SpireHost / SpireAdvisor guide
 └── scripts/
-    ├── inspect_sts2_mod.py                 # 解析任意 STS2 Mod (.zip/目录) 清单、DLL 哈希与 PCK v2/v3 本地化
-    └── render_user_guide_pdf.py            # 调用 Edge Headless 渲染 A4 中文 PDF 操作指导书
+    ├── inspect_sts2_mod.py                 # Inspect any STS2 mod (.zip/folder): manifest, DLL SHA-256, PCK v2/v3 localization
+    └── render_user_guide_pdf.py            # Render A4 Chinese PDF user guide via Microsoft Edge Headless
 ```
 
-## 安装方式
+## Installation
 
-### Antigravity / Gemini
-将本仓库目录复制（或 `git clone`）到全局技能目录：
-- Windows: `%USERPROFILE%\.gemini\config\skills\sts2-mod-spireadvisor-colab\`
-- macOS / Linux: `~/.gemini/config/skills/sts2-mod-spireadvisor-colab/`
+### Option 1: Download Release Zip
+Download `sts2-mod-spireadvisor-colab-v1.0.0.zip` from [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) and extract it into your agent's global `skills/` directory:
+- **Antigravity (Windows)**: `%USERPROFILE%\.gemini\config\skills\`
+- **Antigravity (macOS / Linux)**: `~/.gemini/config/skills/`
 
-### 其他支持 Agent Skills 规范的代理
-将整个文件夹放入对应代理的 `skills/` 目录（确保 `SKILL.md` 位于技能根目录）。
+### Option 2: Git Clone
+```bash
+git clone https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab.git \
+  ~/.gemini/config/skills/sts2-mod-spireadvisor-colab
+```
 
-## 辅助脚本独立用法
+### Other Agent Skills-Compatible Agents
+Place the entire `sts2-mod-spireadvisor-colab/` folder into your agent's `skills/` directory so `SKILL.md` sits at the skill root.
+
+## Standalone Script Usage
 
 ```bash
-# 1. 解析任意 STS2 Mod 结构（清单、依赖、DLL SHA256、PCK 英/中本地化）
+# 1. Inspect any STS2 mod (manifest, dependencies, DLL SHA-256, PCK eng/zhs localization)
 python scripts/inspect_sts2_mod.py path/to/YourMod.zip --out mod_inspect.json
 
-# 2. 生成 A4 中文 PDF 用户操作指导书（需本机安装 Microsoft Edge）
+# 2. Render an A4 Chinese PDF user guide (requires Microsoft Edge on Windows)
 python scripts/render_user_guide_pdf.py \
   --mod-name "YourModName" \
   --mod-version "1.0.0" \
@@ -42,9 +52,9 @@ python scripts/render_user_guide_pdf.py \
   --out-pdf "YourMod_Training_Guide.pdf"
 ```
 
-## 核心特性
-- **全内容检测与适配支持**：支持检测并适配 Mod 新增的**角色、卡牌、遗物、能力、药水**，以及**新事件（`events / event_page`）、新地图/新幕（`acts`）与新敌人/遭遇（`monsters / encounters`）**的词表追加、池注册与本地化合并。（注：若 Mod 事件包含非常规自定义 Godot UI 小游戏或特殊弹窗，仍需在无头宿主 `SpireHost` 中按实测报错补充最小化 Harmony 兼容补丁。）
-- **上游同步**：直接从 `https://github.com/YuuLuo/spirenet` 拉取最新版 SpireNet / SpireAdvisor，保留上游最新推理符号做增量适配。
-- **Colab 无头训练避坑全内置**：包含 `.NET 9` `/proc/self/cgroup` `LD_PRELOAD` 垫片、CUDA Graphs 禁用、`setsid nohup`、Google Drive 增量同步（含 `ckpt/latest.pt`、`exit_bank/`、`macro3_pilot/`）。
-- **纯单局 No-SL 规范**：严格不偷看抽牌堆、不 SL，提供 500 局盲测与卡牌抓率排行规范。
-- **工程真实性门禁**：要求区分已验证事实、代码推断与未验证假设，交付前核验归档产物与源码一致。
+## Key Features
+- **Full Content Detection & Adaptation**: Detects and guides adaptation for modded **characters, cards, relics, powers, potions**, as well as custom **events (`events / event_page`), acts/maps (`acts`), and enemies/encounters (`monsters / encounters`)** — covering pool registration, append-only vocab/catalog updates, and localization merging. *(Note: events containing non-standard custom Godot UI minigames or popups may still require minimal Harmony headless shims in `SpireHost` based on observed stack traces.)*
+- **Direct Upstream GitHub Sync**: Pulls the latest `YuuLuo/spirenet` directly from GitHub and patches `SpireAdvisor` incrementally without clobbering newer upstream inference symbols.
+- **Battle-Tested Colab / Kaggle Headless Fixes**: Built-in checklist and recipes for the `.NET 9` `/proc/self/cgroup` `LD_PRELOAD` shim, disabling CUDA Graphs on Colab Python 3.13, `setsid nohup` persistence, incremental Google Drive sync (`ckpt/latest.pt`, `exit_bank/`, `macro3_pilot/`, `evaluations/`), and zero-Drive Kaggle 500-game blind evaluation.
+- **Strict Pure No-SL Policy**: Zero draw-pile peeking and zero save-scumming; includes 500-game blind evaluation (Wilson 95% CI) and card pick-rate ranking workflows.
+- **Engineering Truthfulness Gates**: Enforces strict separation of verified facts, code inferences, and unverified hypotheses, plus mandatory archive-vs-source hash verification before delivery.
