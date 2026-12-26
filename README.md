@@ -20,12 +20,19 @@ sts2-mod-spireadvisor-colab/
 
 ## Installation
 
-### Option 1: Download Release Zip
+### Option 1: Ask Your AI Agent in Natural Language (Easiest)
+Copy and paste this sentence directly to your AI coding agent (Antigravity, Claude Code, Codex, Cursor, etc.):
+
+```text
+Install the Agent Skill from https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab into my global skills directory.
+```
+
+### Option 2: Download Release Zip
 Download `sts2-mod-spireadvisor-colab-v1.0.0.zip` from [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) and extract it into your agent's global `skills/` directory:
 - **Antigravity (Windows)**: `%USERPROFILE%\.gemini\config\skills\`
 - **Antigravity (macOS / Linux)**: `~/.gemini/config/skills/`
 
-### Option 2: Git Clone
+### Option 3: Git Clone
 ```bash
 git clone https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab.git \
   ~/.gemini/config/skills/sts2-mod-spireadvisor-colab
@@ -58,3 +65,7 @@ python scripts/render_user_guide_pdf.py \
 - **Battle-Tested Colab / Kaggle Headless Fixes**: Built-in checklist and recipes for the `.NET 9` `/proc/self/cgroup` `LD_PRELOAD` shim, disabling CUDA Graphs on Colab Python 3.13, `setsid nohup` persistence, incremental Google Drive sync (`ckpt/latest.pt`, `exit_bank/`, `macro3_pilot/`, `evaluations/`), and zero-Drive Kaggle 500-game blind evaluation.
 - **Strict Pure No-SL Policy**: Zero draw-pile peeking and zero save-scumming; includes 500-game blind evaluation (Wilson 95% CI) and card pick-rate ranking workflows.
 - **Engineering Truthfulness Gates**: Enforces strict separation of verified facts, code inferences, and unverified hypotheses, plus mandatory archive-vs-source hash verification before delivery.
+
+## Support
+If this skill saved you hours of adapting STS2 mods or setting up Colab/Kaggle headless training, please consider giving this repo a **Star** ⭐ on GitHub — it really helps!
+

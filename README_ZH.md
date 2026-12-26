@@ -20,12 +20,19 @@ sts2-mod-spireadvisor-colab/
 
 ## 安装方式
 
-### 方式一：从 Releases 直接下载压缩包
+### 方式一：用自然语言让 AI 代理自动安装（最省事）
+直接把下面这句话发给你的 AI 代理（Antigravity / Claude Code / Codex / Cursor 等）：
+
+```text
+帮我把这个 GitHub 仓库的 Agent Skill 安装到全局技能目录：https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab
+```
+
+### 方式二：从 Releases 直接下载压缩包
 在 [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) 下载 `sts2-mod-spireadvisor-colab-v1.0.0.zip`，解压到全局技能目录即可：
 - **Antigravity (Windows)**：`%USERPROFILE%\.gemini\config\skills\`
 - **Antigravity (macOS / Linux)**：`~/.gemini/config/skills/`
 
-### 方式二：Git 克隆
+### 方式三：Git 克隆
 ```bash
 git clone https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab.git \
   ~/.gemini/config/skills/sts2-mod-spireadvisor-colab
@@ -58,3 +65,7 @@ python scripts/render_user_guide_pdf.py \
 - **Colab / Kaggle 无头训练避坑全内置**：包含 `.NET 9` `/proc/self/cgroup` `LD_PRELOAD` 垫片、CUDA Graphs 禁用、`setsid nohup`、Google Drive 增量同步（含 `ckpt/latest.pt`、`exit_bank/`、`macro3_pilot/`、`evaluations/`）与免 Drive 的 Kaggle 500 局盲测模板。
 - **纯单局 No-SL 规范**：严格不偷看抽牌堆、不 SL，提供 500 局盲测（Wilson 95% 区间）与卡牌抓率排行规范。
 - **工程真实性门禁**：要求严格区分已验证事实、代码推断与未验证假设，交付前强制核验归档产物与源码一致。
+
+## 支持一下
+如果这个 Skill 帮你省下了大量适配 STS2 Mod 或折腾 Colab / Kaggle 无头训练的时间，欢迎在右上角点个 **Star ⭐** 支持一下，感谢！
+
