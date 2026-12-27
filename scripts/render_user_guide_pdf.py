@@ -69,14 +69,14 @@ def build_markdown(args: argparse.Namespace) -> str:
 
 ## 二、第一步：在 Google Colab 上启动无头训练
 1. 打开 Google Drive，新建目录 `MyDrive/{args.drive_folder}/`，把 `{args.pyz_name}` 上传进去（若有初始迁移权重也一并放入）。
-2. 用 Google Colab 打开 `{args.train_nb}`，点击菜单 **Runtime → Change runtime type**，选择 **L4 GPU**（或 T4）。
-3. 依次运行前几个单元（挂载网盘 → 校验环境 → `--check` 自检），看到检查通过后再启动后台训练与日志跟踪。
-4. 每次关机或接近 12 小时上限前，运行安全停机单元（`--stop`），等待检查点、导出权重、`exit_bank/` 与评估记录完整同步回 Google Drive。
+2. 用 Google Colab 打开 `{args.train_nb}`，点击菜单 **Runtime → Change runtime type**，选择 **L4 GPU**（推荐，T4 也可运行）。
+3. 顺序执行 **第 1 格（挂载网盘 & 查硬件）→ 第 2 格（配置路径）→ 第 3 格（`--check` 自检）**，确认通过后运行 **第 4 格** 在后台启动训练并内嵌实时可视化胜率面板。
+4. 运行并**保持第 5 格（`tail -f` 日志跟踪）一直处于运行状态**——这一格的作用是保持前端活跃，**防止 Google Colab 因约 90 分钟无交互而自动断连并回收虚拟机**；因第 4 格已使用 `setsid nohup`，手动停止第 5 格不会杀死后台训练。
+5. 每次关机或接近 12 小时上限前，先停止第 5 格，再运行 **第 6 格（`--stop`）**，等待检查点、导出权重、`exit_bank/` 与评估记录完整同步回 Google Drive。
 
-## 三、第二步：用 Kaggle 免费 GPU 跑 500 局盲测
-1. 从 Google Drive 下载最新训练好的导出权重（`*-SpireNet.pt` 或 `*-Best.pt`），连同 `{args.pyz_name}` 一起在 Kaggle 创建 Private Dataset。
-2. 在 Kaggle 导入 `{args.eval_nb}`，右侧 **Accelerator** 选择 **GPU T4 x2**（或 P100），通过 **Add Input** 挂载刚建好的 Dataset。
-3. 点击右上角 **Save Version → Save & Run All** 后台运行（关浏览器不受影响），完成后在 **Logs** 页面查看严格胜率、有效胜率、95% 置信区间与致死敌人 Top 5。
+## 三、第二步：用 Colab 跑 500 局盲测（可选 Kaggle 免费 GPU）
+1. **默认方式（Google Colab）**：直接用 Google Colab 打开 `{args.eval_nb}`，挂载同一个 Google Drive，选择要测的权重（`*-SpireNet.pt` 或 `*-Best.pt`）即可在 Colab GPU 上执行 500 局全新随机种子无 SL 盲测，查看严格胜率、有效胜率、95% 置信区间与致死敌人 Top 5。
+2. **可选方式（Kaggle，如需不中断 Colab 训练）**：若另外生成了 Kaggle 版盲测笔记本，可将权重与 `{args.pyz_name}` 传为 Kaggle Private Dataset，选 **GPU T4 x2** 后点 **Save Version → Save & Run All** 后台跑完（关浏览器不受影响）。
 
 ## 四、第三步：把训练好的模型装进本地 Windows 游戏（SpireAdvisor）
 1. 解压或安装 `{args.advisor_zip}` 到本地《杀戮尖塔 2》的 `mods/` 目录，与 Mod 本体一并启用。
@@ -186,7 +186,7 @@ def build_html(args: argparse.Namespace) -> str:
 <body>
   <div class="banner">
     <h1>{e(args.mod_name)}（v{e(args.mod_version)}）</h1>
-    <p>SpireAdvisor 适配 + Google Colab 无头强化学习训练 + Kaggle 免费盲测 操作指导书</p>
+    <p>SpireAdvisor 适配 + Google Colab 无头强化学习训练 + 500 局盲测 操作指导书</p>
   </div>
 
   <div class="meta-grid">
@@ -206,7 +206,7 @@ def build_html(args: argparse.Namespace) -> str:
     <tbody>
       <tr><td><code>{e(args.pyz_name)}</code></td><td>Linux x64 无头训练核心包（内置 .NET 9、Mod DLL、Colab 垫片）</td><td>上传至 Google Drive <code>MyDrive/{e(args.drive_folder)}/</code></td></tr>
       <tr><td><code>{e(args.train_nb)}</code></td><td>Google Colab 自动化训练与实时可视化胜率看板笔记本</td><td>在 Google Colab 打开运行</td></tr>
-      <tr><td><code>{e(args.eval_nb)}</code></td><td>500 局全新随机种子纯单局 No-SL 盲测笔记本（支持 Colab / Kaggle）</td><td>在 Colab 或 Kaggle 打开运行</td></tr>
+      <tr><td><code>{e(args.eval_nb)}</code></td><td>500 局全新随机种子纯单局 No-SL 盲测笔记本（默认 Colab 版，按需可选 Kaggle 版）</td><td>在 Google Colab（或可选 Kaggle）打开运行</td></tr>
       <tr><td><code>{e(args.advisor_zip)}</code></td><td>已适配本 Mod 的最新版 Windows SpireAdvisor 实战助手</td><td>解压/安装至本地 STS2 游戏 <code>mods/</code> 目录</td></tr>
     </tbody>
   </table>
@@ -216,8 +216,8 @@ def build_html(args: argparse.Namespace) -> str:
     <li>打开 Google Drive，新建目录 <code>MyDrive/{e(args.drive_folder)}/</code>，把 <code>{e(args.pyz_name)}</code> 上传进去（若有初始迁移权重也一并放入）。</li>
     <li>用 Google Colab 打开 <code>{e(args.train_nb)}</code>，点击菜单 <b>Runtime → Change runtime type</b>，选择 <b>L4 GPU</b>（12 vCPU / 22 GB 显存，性价比最高；T4 也可跑但较慢）。</li>
     <li>按顺序运行 <b>Cell 1（挂载网盘）→ Cell 2（确认路径）→ Cell 3（环境自检 <code>--check</code>）</b>，看到 <code>[CHECK] Setup OK.</code> 即说明 .NET 9、原生扩展、Mod 与权重校验全部通过。</li>
-    <li>运行 <b>Cell 4</b> 在后台启动训练并内嵌实时胜率面板，再运行 <b>Cell 5</b>（<code>tail -f</code>）保持日志刷新。</li>
-    <li><b>安全暂停与同步</b>：每次关机或接近 12 小时上限前，运行 <b>Cell 6（<code>--stop</code>）</b>，等待其将 <code>ckpt/latest.pt</code>、导出权重、<code>exit_bank/</code> 与评估记录完整同步回 Google Drive。</li>
+    <li>运行 <b>第 4 格</b> 在后台启动训练并内嵌实时可视化胜率面板，再运行并<b>保持第 5 格（<code>tail -f</code>）持续运行</b>——<b>第 5 格的核心作用是保持前端活跃，防止 Google Colab 因约 90 分钟无交互而自动断开并回收虚拟机</b>（因第 4 格使用 <code>setsid nohup</code>，停止第 5 格不会杀死后台训练）。</li>
+    <li><b>安全暂停与同步</b>：每次关机或接近 12 小时上限前，先停止第 5 格，再运行 <b>第 6 格（<code>--stop</code>）</b>，等待其将 <code>ckpt/latest.pt</code>、导出权重、<code>exit_bank/</code> 与评估记录完整同步回 Google Drive。</li>
   </ol>
 
   <div class="warn">
@@ -231,11 +231,10 @@ def build_html(args: argparse.Namespace) -> str:
     <li><b>ExIt 缓冲</b>：后台树搜索老师产出的显著纠错样本数；攒满 32 条后正式开启 ExIt 蒸馏，同步存入 Google Drive 的 <code>exit_bank/</code>。</li>
   </ul>
 
-  <h2>四、第三步：用 Kaggle 免费 GPU 跑 500 局盲测（不中断 Colab 训练）</h2>
+  <h2>四、第三步：500 局全新随机种子盲测（默认 Colab，可选 Kaggle）</h2>
   <ol>
-    <li>从 Google Drive 下载最新训练好的导出权重（<code>*-SpireNet.pt</code> 或 <code>*-Best.pt</code>），连同 <code>{e(args.pyz_name)}</code> 一起在 Kaggle 创建 Private Dataset（约 115 MB）。</li>
-    <li>在 Kaggle 导入 <code>{e(args.eval_nb)}</code>，右侧 <b>Accelerator</b> 选 <b>GPU T4 x2</b>（或 P100），通过 <b>Add Input</b> 挂载刚建好的 Dataset。</li>
-    <li>点击右上角 <b>Save Version → Save &amp; Run All</b> 提交后台运行（关浏览器不受影响，500 局约 40～50 分钟）。跑完在 <b>Logs</b> 页面查看严格胜率、有效胜率、95% Wilson 置信区间与致死敌人 Top 5。</li>
+    <li><b>默认方式（Google Colab）</b>：在 Google Colab 中打开 <code>{e(args.eval_nb)}</code>，挂载同一个 Google Drive，指定要评测的权重（<code>*-SpireNet.pt</code> 或 <code>*-Best.pt</code>），运行全部单元格即可完成 500 局纯单局 No-SL 盲测，输出严格胜率、有效胜率、95% Wilson 置信区间与致死敌人 Top 5。</li>
+    <li><b>可选方式（Kaggle 免费 GPU，不中断 Colab 训练）</b>：如另外生成了 Kaggle 版盲测笔记本，可将权重与 <code>{e(args.pyz_name)}</code> 一起建为 Kaggle Private Dataset，选 <b>GPU T4 x2</b> 后点击 <b>Save Version → Save &amp; Run All</b> 后台跑完（关浏览器不受影响）。</li>
   </ol>
 
   <h2>五、第四步：把训练好的模型装进本地 Windows 游戏（SpireAdvisor）</h2>

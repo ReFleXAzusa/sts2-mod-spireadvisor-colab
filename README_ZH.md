@@ -15,7 +15,9 @@ sts2-mod-spireadvisor-colab/
 │   └── colab_pitfalls_and_fixes.md         # Colab / Kaggle / SpireHost / SpireAdvisor 实战避坑手册
 └── scripts/
     ├── inspect_sts2_mod.py                 # 解析任意 STS2 Mod (.zip/目录) 清单、DLL 哈希与 PCK v2/v3 本地化
-    └── render_user_guide_pdf.py            # 调用 Edge Headless 渲染 A4 中文 PDF 操作指导书
+    ├── colab_live_template.py              # 标准详细版实时可视化胜率面板（6 KPI 卡片 + 胜率/楼层双曲线 + 原生详细报告入口）
+    ├── generate_colab_train_nb.py          # 标准 6 格 Colab 训练笔记本生成器（含第 5 格防 Colab 掉线说明）
+    └── render_user_guide_pdf.py            # 跨平台自动探测 Edge/Chrome/Chromium 生成 A4 中文 PDF 与配套 README.md
 ```
 
 ## 安装方式
@@ -28,7 +30,7 @@ sts2-mod-spireadvisor-colab/
 ```
 
 ### 方式二：从 Releases 直接下载压缩包
-在 [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) 下载 `sts2-mod-spireadvisor-colab-v1.0.0.zip`，解压到全局技能目录即可：
+在 [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) 下载最新 `sts2-mod-spireadvisor-colab-v*.zip`，解压到全局技能目录即可：
 - **Antigravity (Windows)**：`%USERPROFILE%\.gemini\config\skills\`
 - **Antigravity (macOS / Linux)**：`~/.gemini/config/skills/`
 
@@ -61,8 +63,8 @@ python scripts/render_user_guide_pdf.py \
 
 ## 核心特性
 - **全内容检测与适配支持**：支持检测并适配 Mod 新增的**角色、卡牌、遗物、能力、药水**，以及**新事件（`events / event_page`）、新地图/新幕（`acts`）与新敌人/遭遇（`monsters / encounters`）**的词表追加、池注册与本地化合并。（注：若 Mod 事件包含非常规自定义 Godot UI 小游戏或特殊弹窗，仍需在无头宿主 `SpireHost` 中按实测报错补充最小化 Harmony 兼容补丁。）
-- **上游同步**：直接从 `https://github.com/YuuLuo/spirenet` 拉取最新版 SpireNet / SpireAdvisor，保留上游最新推理符号做增量适配。
-- **Colab / Kaggle 无头训练避坑全内置**：包含 `.NET 9` `/proc/self/cgroup` `LD_PRELOAD` 垫片、CUDA Graphs 禁用、`setsid nohup`、Google Drive 增量同步（含 `ckpt/latest.pt`、`exit_bank/`、`macro3_pilot/`、`evaluations/`）与免 Drive 的 Kaggle 500 局盲测模板。
+- **上游同步 + 基座权重镜像兜底**：优先从 `https://github.com/YuuLuo/spirenet` 拉取最新版 SpireNet / SpireAdvisor 做增量适配；同时在本仓库提供固定版 MIT 开源基座权重镜像（[base-weights-v2.2](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases/tag/base-weights-v2.2)），防止上游更新或变动影响热启动。
+- **统一 6 格 Colab 训练模板 + 详细实时胜率面板**：内置 `generate_colab_train_nb.py` 与 `colab_live_template.py`，统一产出 6 格 Colab 训练笔记本（明确说明第 5 格用于防 Colab 90 分钟空闲掉线）与详细双曲线胜率/楼层面板；盲测与抓率分析默认全部提供 **Colab 版本**，仅在明确要求 Kaggle 时按需生成 Kaggle 版盲测笔记本。
 - **纯单局 No-SL 规范**：严格不偷看抽牌堆、不 SL，提供 500 局盲测（Wilson 95% 区间）与卡牌抓率排行规范。
 - **工程真实性门禁**：要求严格区分已验证事实、代码推断与未验证假设，交付前强制核验归档产物与源码一致。
 

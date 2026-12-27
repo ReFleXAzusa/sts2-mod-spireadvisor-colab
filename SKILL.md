@@ -21,7 +21,9 @@ description: >-
 - 遇到 Colab/Kaggle/STS2 适配细节或踩坑点时，先读 [references/colab_pitfalls_and_fixes.md](references/colab_pitfalls_and_fixes.md)。
 - 附带脚本：
   - `scripts/inspect_sts2_mod.py`：解析任意 STS2 Mod（`.zip` 或目录）的清单、依赖、`.pck` 本地化表（英/中）及 `.dll` 类型信息。
-  - `scripts/render_user_guide_pdf.py`：根据适配产物信息生成 A4 中文 PDF 操作指导书（调用本机 Edge Headless 渲染）。
+  - `scripts/colab_live_template.py`：标准详细版实时可视化胜率面板模板（6 张核心 KPI 卡片 + 训练滚动/固定 64 局胜率双曲线 + 平均楼层双曲线 + 右上角原生详细报告入口 + 离线 HTML 快照）。
+  - `scripts/generate_colab_train_nb.py`：生成标准 6 格 Colab 训练笔记本（与 KROU 实测版结构一致，含第 4 格内嵌面板、第 5 格防 Colab 90 分钟空闲掉线说明、第 6 格安全停机同步）。
+  - `scripts/render_user_guide_pdf.py`：跨平台自动探测 Edge/Chrome/Chromium，同时生成 A4 中文 PDF 操作指导书与配套 `README.md`。
 
 ---
 
@@ -41,6 +43,7 @@ description: >-
    git clone --depth 1 https://github.com/YuuLuo/spirenet.git "<work_dir>/spirenet_upstream"
    ```
 2. 查询 GitHub Latest Release（`https://api.github.com/repos/YuuLuo/spirenet/releases/latest`）获取最新官方发布的 SpireAdvisor 包与基座权重清单，记录实际拉取的 **commit SHA** 与 **Release Tag**。
+3. **基座权重稳定镜像兜底**：若上游 `YuuLuo/spirenet` 的 Release 变更、不兼容或暂时无法下载，可直接使用本仓库备份的 MIT 开源基座权重镜像（`https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases/tag/base-weights-v2.2`，含 `IRONCLAD-s49r4-h18-v97070-ema.pt`）作为热启动初始权重，确保流程稳定可复现。
 
 ### 阶段 3：适配 Mod 到 SpireHost（无头宿主）与 SpireAdvisor
 详细避坑规则见 [references/colab_pitfalls_and_fixes.md](references/colab_pitfalls_and_fixes.md)，核心步骤：
@@ -63,15 +66,18 @@ description: >-
 ### 阶段 5：打包 Colab 无头训练与评估套件
 1. **构建自包含 Linux x64 `.pyz`**：
    - 内置 `.NET 9` Linux x64 运行时、原生 C 扩展编译脚本、`SpireHost.dll`、Mod DLL 与本地化包；
+   - **实时可视化胜率面板必须基于 `scripts/colab_live_template.py` 生成**（完整保留 6 张 KPI 卡片：参数更新、训练滚动胜率、固定 64 局胜率、历史最佳 64 局、平均到达楼层、决策/秒；双曲线胜率图 + 双曲线楼层图；顶部状态栏含 `ExIt 缓冲` 与右上角「原生详细报告 ↗」`/details` 入口），不要自行简化成简陋单表或纯文本；
    - 内置 Colab `/proc/self/cgroup` `LD_PRELOAD` 垫片；
    - 禁用 Colab Python 3.13 会崩溃的 CUDA Graphs（`use_graphs=False, cuda_graphs=False`）；
    - 后台进程使用 `setsid nohup ... < /dev/null &` 防止停止日志时误杀训练；
-   - `sync_to_drive()` / `restore_from_drive()` 必须**同时增量同步** `ckpt/latest.pt`、`KROU-SpireNet.pt`（或 `<Mod>-SpireNet.pt`）、`KROU-Best.pt`、`metrics.jsonl`、`evaluations/`、`exit_bank/`、`macro3_gate.json` 与 `macro3_pilot/`；
+   - `sync_to_drive()` / `restore_from_drive()` 必须**同时增量同步** `ckpt/latest.pt`、`<Mod>-SpireNet.pt`、`<Mod>-Best.pt`、`metrics.jsonl`、`evaluations/`、`exit_bank/`、`macro3_gate.json` 与 `macro3_pilot/`；
    - 后台固定 64 局评估单轮预算设为 `round_budget_s = 3600`。
-2. **生成 3 个开箱即用笔记本**（放进 `ColabUpload/`）：
-   - `<Mod>_Colab_Train.ipynb`：挂载 Drive → 硬件检测 → `--check` 自检 → 后台启动训练 + 内嵌实时可视化胜率面板 → 日志跟踪 → 安全停机同步；
-   - `<Mod>_BlindEval.ipynb`（同时提供 Kaggle 零 Drive 版）：全新随机种子 500 局盲测（EMA 贪心、纯单局 No-SL、Wilson 95% 区间、致死 Top 5）；
-   - `<Mod>_CardPickRate.ipynb`：中文卡牌抓率全榜（总抓率、首遇抓率、一/二/三幕抓率、复抓率、抓后胜率）。
+2. **生成开箱即用的 Google Colab 笔记本（默认 3 个，放进 `ColabUpload/`）**：
+   - **`<Mod>_Colab_Train.ipynb`（必须使用 `scripts/generate_colab_train_nb.py` 的标准 6 格格式）**：
+     - 顶部说明格 → 格 1 挂载 Drive & 检查 GPU/vCPU → 格 2 路径配置与断言 → 格 3 `--check` 环境自检 → 格 4 `setsid nohup` 后台启动 + `serve_kernel_port_as_iframe(..., path='/dashboard.html', height='780')` 内嵌详细胜率面板 → **格 5 `!tail -n 40 -f` 持续跟踪日志（明确写清：保持此格运行是为了防止 Google Colab 因约 90 分钟空闲而断连回收虚拟机，停止此格不会杀死后台训练）** → 格 6 `--stop` 安全暂停并同步 Google Drive；
+   - **`<Mod>_Colab_BlindEval.ipynb`（默认提供 Colab 版）**：挂载 Google Drive，在 Colab GPU 上对指定权重执行 500 局全新随机种子纯单局 No-SL 盲测（EMA 贪心、Wilson 95% 区间、致死敌人 Top 5）；
+   - **`<Mod>_Colab_CardPickRate.ipynb`（默认提供 Colab 版）**：挂载 Google Drive，在 Colab 上生成中文卡牌抓率全榜（总抓率、首遇抓率、一/二/三幕抓率、复抓率、抓后胜率）；
+   - **可选 `<Mod>_Kaggle_BlindEval.ipynb`（仅按需生成）**：**只有当用户明确强调需要 Kaggle（如免 Google Drive、利用 Kaggle 免费 T4 x2 后台盲测）时才额外生成**，默认不强制生成以免增加冗余文件。
 3. **归档一致性核验（强制）**：逐一读取生成的 `.pyz` 与 `SpireAdvisor.zip` 内部关键文件哈希，确认与源码 100% 一致。
 
 ### 阶段 6：生成中文 PDF 指导书与 README.md 并统一交付（强制门禁）

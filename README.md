@@ -15,7 +15,9 @@ sts2-mod-spireadvisor-colab/
 │   └── colab_pitfalls_and_fixes.md         # Battle-tested Colab / Kaggle / SpireHost / SpireAdvisor guide
 └── scripts/
     ├── inspect_sts2_mod.py                 # Inspect any STS2 mod (.zip/folder): manifest, DLL SHA-256, PCK v2/v3 localization
-    └── render_user_guide_pdf.py            # Render A4 Chinese PDF user guide via Microsoft Edge Headless
+    ├── colab_live_template.py              # Detailed live win-rate dashboard (6 KPIs, dual win-rate & floor SVG charts, /details link)
+    ├── generate_colab_train_nb.py          # Standardized 6-cell Colab training notebook generator (with Cell 5 anti-disconnect note)
+    └── render_user_guide_pdf.py            # Cross-platform Edge/Chrome/Chromium A4 Chinese PDF + README.md generator
 ```
 
 ## Installation
@@ -28,7 +30,7 @@ Install the Agent Skill from https://github.com/ReFleXAzusa/sts2-mod-spireadviso
 ```
 
 ### Option 2: Download Release Zip
-Download `sts2-mod-spireadvisor-colab-v1.0.0.zip` from [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) and extract it into your agent's global `skills/` directory:
+Download the latest `sts2-mod-spireadvisor-colab-v*.zip` from [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) and extract it into your agent's global `skills/` directory:
 - **Antigravity (Windows)**: `%USERPROFILE%\.gemini\config\skills\`
 - **Antigravity (macOS / Linux)**: `~/.gemini/config/skills/`
 
@@ -61,8 +63,8 @@ python scripts/render_user_guide_pdf.py \
 
 ## Key Features
 - **Full Content Detection & Adaptation**: Detects and guides adaptation for modded **characters, cards, relics, powers, potions**, as well as custom **events (`events / event_page`), acts/maps (`acts`), and enemies/encounters (`monsters / encounters`)** — covering pool registration, append-only vocab/catalog updates, and localization merging. *(Note: events containing non-standard custom Godot UI minigames or popups may still require minimal Harmony headless shims in `SpireHost` based on observed stack traces.)*
-- **Direct Upstream GitHub Sync**: Pulls the latest `YuuLuo/spirenet` directly from GitHub and patches `SpireAdvisor` incrementally without clobbering newer upstream inference symbols.
-- **Battle-Tested Colab / Kaggle Headless Fixes**: Built-in checklist and recipes for the `.NET 9` `/proc/self/cgroup` `LD_PRELOAD` shim, disabling CUDA Graphs on Colab Python 3.13, `setsid nohup` persistence, incremental Google Drive sync (`ckpt/latest.pt`, `exit_bank/`, `macro3_pilot/`, `evaluations/`), and zero-Drive Kaggle 500-game blind evaluation.
+- **Direct Upstream GitHub Sync + Pinned Base Weight Mirror**: Pulls the latest `YuuLuo/spirenet` directly from GitHub and patches `SpireAdvisor` incrementally; also hosts a pinned MIT-licensed base checkpoint mirror ([base-weights-v2.2](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases/tag/base-weights-v2.2)) as a stable fallback if upstream releases change.
+- **Standardized Colab Training + Detailed Live Dashboard**: Generates a consistent 6-cell Colab training notebook (`generate_colab_train_nb.py`) with Cell 5 anti-idle-disconnect guidance and an embedded detailed win-rate/floor dashboard (`colab_live_template.py`). Blind evaluation and card pick-rate notebooks default to Google Colab (Kaggle zero-Drive blind-eval notebook is generated on demand when requested).
 - **Strict Pure No-SL Policy**: Zero draw-pile peeking and zero save-scumming; includes 500-game blind evaluation (Wilson 95% CI) and card pick-rate ranking workflows.
 - **Engineering Truthfulness Gates**: Enforces strict separation of verified facts, code inferences, and unverified hypotheses, plus mandatory archive-vs-source hash verification before delivery.
 
