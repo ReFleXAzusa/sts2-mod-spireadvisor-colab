@@ -3,21 +3,86 @@ from __future__ import annotations
 
 import argparse
 import html
+import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
-EDGE_CANDIDATES = (
+BROWSER_CANDIDATES = (
+    # Windows Edge / Chrome
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+    Path(os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe")),
+    Path(os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")),
+    # macOS Edge / Chrome / Chromium
+    Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
+    Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+    Path("/Applications/Chromium.app/Contents/MacOS/Chromium"),
+)
+
+BROWSER_WHICH_NAMES = (
+    "msedge",
+    "microsoft-edge",
+    "microsoft-edge-stable",
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+    "chrome",
 )
 
 
-def find_edge() -> Path:
-    for p in EDGE_CANDIDATES:
+def find_browser() -> Path | None:
+    for p in BROWSER_CANDIDATES:
         if p.is_file():
             return p
-    raise FileNotFoundError("Microsoft Edge executable not found for headless PDF rendering.")
+    for name in BROWSER_WHICH_NAMES:
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    return None
+
+
+def build_markdown(args: argparse.Namespace) -> str:
+    return f"""# {args.mod_name}（v{args.mod_version}）使用指南
+
+> 由 `sts2-mod-spireadvisor-colab` 技能自动生成 · 严格遵循纯单局 No-SL 评估与训练规范。
+
+## 基本信息
+- **适配角色 ID**：`{args.char_id}`
+- **上游 SpireNet 版本**：`{args.spirenet_ref}`
+- **Colab 运行包**：`{args.pyz_name}`
+- **训练笔记本**：`{args.train_nb}`
+- **盲测笔记本**：`{args.eval_nb}`
+- **Windows 实战包**：`{args.advisor_zip}`
+
+## 一、交付文件清单
+| 文件名 | 用途 | 存放位置 |
+| :--- | :--- | :--- |
+| `{args.pyz_name}` | Linux x64 无头训练核心包（内置 .NET 9、Mod DLL、Colab 垫片） | 上传至 Google Drive `MyDrive/{args.drive_folder}/` |
+| `{args.train_nb}` | Google Colab 自动化训练与实时可视化胜率看板笔记本 | 在 Google Colab 打开运行 |
+| `{args.eval_nb}` | 500 局全新随机种子纯单局 No-SL 盲测笔记本（Colab / Kaggle） | 在 Colab 或 Kaggle 打开运行 |
+| `{args.advisor_zip}` | 已适配本 Mod 的最新版 Windows SpireAdvisor 实战助手 | 解压/安装至本地 STS2 游戏 `mods/` 目录 |
+
+## 二、第一步：在 Google Colab 上启动无头训练
+1. 打开 Google Drive，新建目录 `MyDrive/{args.drive_folder}/`，把 `{args.pyz_name}` 上传进去（若有初始迁移权重也一并放入）。
+2. 用 Google Colab 打开 `{args.train_nb}`，点击菜单 **Runtime → Change runtime type**，选择 **L4 GPU**（或 T4）。
+3. 依次运行前几个单元（挂载网盘 → 校验环境 → `--check` 自检），看到检查通过后再启动后台训练与日志跟踪。
+4. 每次关机或接近 12 小时上限前，运行安全停机单元（`--stop`），等待检查点、导出权重、`exit_bank/` 与评估记录完整同步回 Google Drive。
+
+## 三、第二步：用 Kaggle 免费 GPU 跑 500 局盲测
+1. 从 Google Drive 下载最新训练好的导出权重（`*-SpireNet.pt` 或 `*-Best.pt`），连同 `{args.pyz_name}` 一起在 Kaggle 创建 Private Dataset。
+2. 在 Kaggle 导入 `{args.eval_nb}`，右侧 **Accelerator** 选择 **GPU T4 x2**（或 P100），通过 **Add Input** 挂载刚建好的 Dataset。
+3. 点击右上角 **Save Version → Save & Run All** 后台运行（关浏览器不受影响），完成后在 **Logs** 页面查看严格胜率、有效胜率、95% 置信区间与致死敌人 Top 5。
+
+## 四、第三步：把训练好的模型装进本地 Windows 游戏（SpireAdvisor）
+1. 解压或安装 `{args.advisor_zip}` 到本地《杀戮尖塔 2》的 `mods/` 目录，与 Mod 本体一并启用。
+2. 将从 Google Drive 下载的最新 `.pt` 权重放入 SpireAdvisor 的模型目录（游戏内按设置面板里的「模型目录」按钮可直接打开）。
+3. 在游戏内打开 SpireAdvisor 设置面板 → 点击「重启服务」→ 在模型列表中选择刚放入的 `.pt` 权重即可。
+"""
 
 
 def build_html(args: argparse.Namespace) -> str:
@@ -196,7 +261,7 @@ def build_html(args: argparse.Namespace) -> str:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Render Chinese A4 PDF guide for an adapted STS2 Mod")
+    ap = argparse.ArgumentParser(description="Render Chinese A4 PDF guide and README.md for an adapted STS2 Mod")
     ap.add_argument("--mod-name", required=True)
     ap.add_argument("--mod-version", required=True)
     ap.add_argument("--char-id", required=True)
@@ -207,17 +272,31 @@ def main() -> None:
     ap.add_argument("--eval-nb", required=True)
     ap.add_argument("--advisor-zip", required=True)
     ap.add_argument("--out-pdf", type=Path, required=True)
+    ap.add_argument("--out-readme", type=Path, default=None, help="Optional README.md path (defaults to <out-pdf dir>/README.md)")
     args = ap.parse_args()
 
-    edge = find_edge()
     args.out_pdf.parent.mkdir(parents=True, exist_ok=True)
+    readme_path = args.out_readme or (args.out_pdf.parent / "README.md")
+    readme_path.parent.mkdir(parents=True, exist_ok=True)
+    readme_path.write_text(build_markdown(args), encoding="utf-8")
+    print(f"Built README guide: {readme_path} ({readme_path.stat().st_size:,} bytes)")
+
     html_str = build_html(args)
+    browser = find_browser()
+    if browser is None:
+        fallback_html = args.out_pdf.with_suffix(".html")
+        fallback_html.write_text(html_str, encoding="utf-8")
+        raise FileNotFoundError(
+            "No headless Chromium/Edge/Chrome executable found for PDF rendering. "
+            f"Wrote printable HTML fallback to {fallback_html} and README to {readme_path}."
+        )
+
     with tempfile.TemporaryDirectory() as td:
         hp = Path(td) / "guide.html"
         hp.write_text(html_str, encoding="utf-8")
         subprocess.run(
             [
-                str(edge),
+                str(browser),
                 "--headless=new",
                 "--disable-gpu",
                 "--no-pdf-header-footer",
@@ -226,7 +305,13 @@ def main() -> None:
             ],
             check=True,
         )
-    print(f"Built PDF guide: {args.out_pdf} ({args.out_pdf.stat().st_size:,} bytes)")
+
+    if not args.out_pdf.is_file() or args.out_pdf.stat().st_size == 0:
+        raise RuntimeError(f"PDF rendering produced an empty or missing file: {args.out_pdf}")
+    header = args.out_pdf.read_bytes()[:5]
+    if header != b"%PDF-":
+        raise RuntimeError(f"Rendered file does not have a valid %PDF- header: {args.out_pdf}")
+    print(f"Built PDF guide ({browser.name}): {args.out_pdf} ({args.out_pdf.stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":

@@ -74,8 +74,13 @@ description: >-
    - `<Mod>_CardPickRate.ipynb`：中文卡牌抓率全榜（总抓率、首遇抓率、一/二/三幕抓率、复抓率、抓后胜率）。
 3. **归档一致性核验（强制）**：逐一读取生成的 `.pyz` 与 `SpireAdvisor.zip` 内部关键文件哈希，确认与源码 100% 一致。
 
-### 阶段 6：生成中文 PDF 使用指导并交付
-1. 调用脚本生成面向用户的中文 PDF 指导书（A4 排版，含操作步骤、文件清单、Colab 防掉线与 Kaggle 免费盲测指引、本地 SpireAdvisor 安装与模型切换步骤）：
+### 阶段 6：生成中文 PDF 指导书与 README.md 并统一交付（强制门禁）
+1. **统一交付总目录结构**：将所有面向用户的最终产物汇总到同一个交付目录 `<work_dir>/<ModName>_Delivery/`，避免只打包 `ColabUpload/` 子目录导致遗漏说明书或本地实战包：
+   - `<ModName>_使用指南.pdf`（中文 A4 操作指导书，**必选**）
+   - `README.md`（中文快速上手说明，**必选**，与 PDF 同步生成）
+   - `ColabUpload/`（`.pyz` + 训练/盲测/抓率 `.ipynb`）
+   - `WindowsInstall/`（`SpireAdvisor-<ModID>-v<Ver>.zip`）
+2. 调用脚本同时生成中文 PDF 指导书与配套 `README.md`（脚本会自动探测 Windows/macOS/Linux 的 Edge / Chrome / Chromium）：
    ```powershell
    python "<skill_dir>/scripts/render_user_guide_pdf.py" `
      --mod-name "<Mod中文/英文名>" `
@@ -86,8 +91,12 @@ description: >-
      --train-nb "<训练ipynb文件名>" `
      --eval-nb "<盲测ipynb文件名>" `
      --advisor-zip "<SpireAdvisor zip文件名>" `
-     --out-pdf "<输出PDF绝对路径>"
+     --out-pdf "<work_dir>/<ModName>_Delivery/<ModName>_使用指南.pdf" `
+     --out-readme "<work_dir>/<ModName>_Delivery/README.md"
    ```
-2. 向用户交付时，提供所有产物可点击链接，并按工程真实性原则明确列出：
+3. **强制交付核验（严禁跳过阶段 6）**：
+   - 交付前必须实际检查 `<ModName>_使用指南.pdf` 存在且文件大小 `> 0`（以 `%PDF-` 开头），以及 `README.md` 存在且非空；
+   - 若目标环境确实没有安装 Edge/Chrome/Chromium 导致 PDF 渲染失败，脚本会先落盘 `README.md` 与可打印 `.html` 并返回非零退出码——此时**严禁静默跳过或假装完成**，必须向用户明确报告缺少 Headless 浏览器并给出 `.html` 打印为 PDF 的说明。
+4. 向用户交付时，提供所有产物可点击链接，并按工程真实性原则明确列出：
    - **已验证项**（注明 GitHub 版本、Mod 版本、本地硬件、样本量与实测结果）；
    - **待用户云端实测项**（Colab L4 实机训练稳定性、500 局盲测真实胜率）。
