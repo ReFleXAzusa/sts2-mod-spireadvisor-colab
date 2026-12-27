@@ -1,73 +1,72 @@
 # sts2-mod-spireadvisor-colab
 
-**English** | [简体中文](README_ZH.md)
+**简体中文** | [English](README_EN.md)
 
-An Agent Skill for **Slay the Spire 2 (STS2)** character/content mods: submit any STS2 mod (`.zip` or folder) to guide an AI coding agent through automatically pulling the latest [SpireNet / SpireAdvisor](https://github.com/YuuLuo/spirenet) from GitHub, adapting the mod to the headless simulator (`SpireHost`) and `SpireAdvisor`, packaging a self-contained Google Colab / Kaggle headless RL training & blind-evaluation kit (`.pyz` + `.ipynb`), and generating a step-by-step Chinese A4 PDF user guide.
+一个面向 **《杀戮尖塔 2》（Slay the Spire 2 / STS2）** 角色与内容 Mod 的 Agent Skill：提交任意 STS2 Mod（`.zip` 或文件夹），引导 AI 代理自动从 GitHub 拉取最新版 [SpireNet / SpireAdvisor](https://github.com/YuuLuo/spirenet) 进行适配，构建可在 Google Colab（及可选 Kaggle）运行的无头强化学习训练与盲测套件（`.pyz` + `.ipynb`）、更新 Windows 本地 `SpireAdvisor` 安装包，并自动生成中文 A4 PDF 操作指导书与配套 `README.md`。
 
-## Repository Structure
+## 目录结构
 
 ```text
 sts2-mod-spireadvisor-colab/
-├── README.md                               # English documentation
-├── README_ZH.md                            # 简体中文文档
-├── SKILL.md                                # 6-stage workflow & engineering truthfulness gates
+├── README.md                               # 简体中文文档（默认）
+├── README_EN.md                            # English documentation
+├── SKILL.md                                # 6 阶段标准工作流与工程真实性门禁
 ├── references/
-│   └── colab_pitfalls_and_fixes.md         # Battle-tested Colab / Kaggle / SpireHost / SpireAdvisor guide
+│   └── colab_pitfalls_and_fixes.md         # Colab / Kaggle / SpireHost / SpireAdvisor 实战避坑手册
 └── scripts/
-    ├── inspect_sts2_mod.py                 # Inspect any STS2 mod (.zip/folder): manifest, DLL SHA-256, PCK v2/v3 localization
-    ├── colab_live_template.py              # Detailed live win-rate dashboard (6 KPIs, dual win-rate & floor SVG charts, /details link)
-    ├── generate_colab_train_nb.py          # Standardized 6-cell Colab training notebook generator (with Cell 5 anti-disconnect note)
-    └── render_user_guide_pdf.py            # Cross-platform Edge/Chrome/Chromium A4 Chinese PDF + README.md generator
+    ├── inspect_sts2_mod.py                 # 解析任意 STS2 Mod (.zip/目录) 清单、DLL 哈希与 PCK v2/v3 本地化
+    ├── colab_live_template.py              # 标准详细版实时可视化胜率面板（6 KPI 卡片 + 胜率/楼层双曲线 + 原生详细报告入口）
+    ├── generate_colab_train_nb.py          # 标准 6 格 Colab 训练笔记本生成器（含第 5 格防 Colab 掉线说明）
+    └── render_user_guide_pdf.py            # 跨平台自动探测 Edge/Chrome/Chromium 生成 A4 中文 PDF 与配套 README.md
 ```
 
-## Installation
+## 安装方式
 
-### Option 1: Ask Your AI Agent in Natural Language (Easiest)
-Copy and paste this sentence directly to your AI coding agent (Antigravity, Claude Code, Codex, Cursor, etc.):
+### 方式一：用自然语言让 AI 代理自动安装（最省事）
+直接把下面这句话发给你的 AI 代理（Antigravity / Claude Code / Codex / Cursor 等）：
 
 ```text
-Install the Agent Skill from https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab into my global skills directory.
+帮我把这个 GitHub 仓库的 Agent Skill 安装到全局技能目录：https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab
 ```
 
-### Option 2: Download Release Zip
-Download the latest `sts2-mod-spireadvisor-colab-v*.zip` from [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) and extract it into your agent's global `skills/` directory:
-- **Antigravity (Windows)**: `%USERPROFILE%\.gemini\config\skills\`
-- **Antigravity (macOS / Linux)**: `~/.gemini/config/skills/`
+### 方式二：从 Releases 直接下载压缩包
+在 [Releases](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases) 下载最新 `sts2-mod-spireadvisor-colab-v*.zip`，解压到全局技能目录即可：
+- **Antigravity (Windows)**：`%USERPROFILE%\.gemini\config\skills\`
+- **Antigravity (macOS / Linux)**：`~/.gemini/config/skills/`
 
-### Option 3: Git Clone
+### 方式三：Git 克隆
 ```bash
 git clone https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab.git \
   ~/.gemini/config/skills/sts2-mod-spireadvisor-colab
 ```
 
-### Other Agent Skills-Compatible Agents
-Place the entire `sts2-mod-spireadvisor-colab/` folder into your agent's `skills/` directory so `SKILL.md` sits at the skill root.
+### 其他支持 Agent Skills 规范的代理
+将整个 `sts2-mod-spireadvisor-colab/` 文件夹放入对应代理的 `skills/` 目录（确保 `SKILL.md` 位于技能根目录）。
 
-## Standalone Script Usage
+## 辅助脚本独立用法
 
 ```bash
-# 1. Inspect any STS2 mod (manifest, dependencies, DLL SHA-256, PCK eng/zhs localization)
+# 1. 解析任意 STS2 Mod 结构（清单、依赖、DLL SHA-256、PCK 英/中本地化）
 python scripts/inspect_sts2_mod.py path/to/YourMod.zip --out mod_inspect.json
 
-# 2. Render an A4 Chinese PDF user guide (requires Microsoft Edge on Windows)
+# 2. 生成 A4 中文 PDF 用户操作指导书与配套 README.md（自动探测 Edge / Chrome / Chromium）
 python scripts/render_user_guide_pdf.py \
   --mod-name "YourModName" \
   --mod-version "1.0.0" \
   --char-id "YOUR_MOD_CHARACTER_ID" \
   --pyz-name "YourMod-Colab.pyz" \
   --train-nb "YourMod_Colab_Train.ipynb" \
-  --eval-nb "YourMod_Kaggle_BlindEval.ipynb" \
+  --eval-nb "YourMod_Colab_BlindEval.ipynb" \
   --advisor-zip "SpireAdvisor-YourMod.zip" \
   --out-pdf "YourMod_Training_Guide.pdf"
 ```
 
-## Key Features
-- **Full Content Detection & Adaptation**: Detects and guides adaptation for modded **characters, cards, relics, powers, potions**, as well as custom **events (`events / event_page`), acts/maps (`acts`), and enemies/encounters (`monsters / encounters`)** — covering pool registration, append-only vocab/catalog updates, and localization merging. *(Note: events containing non-standard custom Godot UI minigames or popups may still require minimal Harmony headless shims in `SpireHost` based on observed stack traces.)*
-- **Direct Upstream GitHub Sync + Scratch Training Default**: Pulls the latest `YuuLuo/spirenet` directly from GitHub and patches `SpireAdvisor` incrementally. New modded characters **train from scratch (clean random initialization, e.g., 4M or 19M) by default** to avoid vanilla character priors; warm-start from an existing mod checkpoint or optional pinned base mirror ([base-weights-v2.2](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases/tag/base-weights-v2.2)) is only used when explicitly requested.
-- **Standardized Colab Training + Detailed Live Dashboard**: Generates a consistent 6-cell Colab training notebook (`generate_colab_train_nb.py`) with Cell 5 anti-idle-disconnect guidance and an embedded detailed win-rate/floor dashboard (`colab_live_template.py`). Blind evaluation and card pick-rate notebooks default to Google Colab (Kaggle zero-Drive blind-eval notebook is generated on demand when requested).
-- **Strict Pure No-SL Policy**: Zero draw-pile peeking and zero save-scumming; includes 500-game blind evaluation (Wilson 95% CI) and card pick-rate ranking workflows.
-- **Engineering Truthfulness Gates**: Enforces strict separation of verified facts, code inferences, and unverified hypotheses, plus mandatory archive-vs-source hash verification before delivery.
+## 核心特性
+- **全内容检测与适配支持**：支持检测并适配 Mod 新增的**角色、卡牌、遗物、能力、药水**，以及**新事件（`events / event_page`）、新地图/新幕（`acts`）与新敌人/遭遇（`monsters / encounters`）**的词表追加、池注册与本地化合并。（注：若 Mod 事件包含非常规自定义 Godot UI 小游戏或特殊弹窗，仍需在无头宿主 `SpireHost` 中按实测报错补充最小化 Harmony 兼容补丁。）
+- **上游同步 + 默认纯白板从零训练**：从 `https://github.com/YuuLuo/spirenet` 拉取最新版 SpireNet / SpireAdvisor 做增量适配。新 Mod 角色**默认采用纯白板从零开始训练（如 4M 或 19M）**，不强制引入原版角色先验偏好；仅在迁移旧版 Mod 权重或显式要求热启动时才可选使用初始权重（本仓库保留可选基座镜像 [base-weights-v2.2](https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases/tag/base-weights-v2.2)）。
+- **统一 6 格 Colab 训练模板 + 详细实时胜率面板**：内置 `generate_colab_train_nb.py` 与 `colab_live_template.py`，统一产出 6 格 Colab 训练笔记本（明确说明第 5 格用于防 Colab 90 分钟空闲掉线）与详细双曲线胜率/楼层面板；盲测与抓率分析默认全部提供 **Colab 版本**，仅在明确要求 Kaggle 时按需生成 Kaggle 版盲测笔记本。
+- **纯单局 No-SL 规范**：严格不偷看抽牌堆、不 SL，提供 500 局盲测（Wilson 95% 区间）与卡牌抓率排行规范。
+- **工程真实性门禁**：要求严格区分已验证事实、代码推断与未验证假设，交付前强制核验归档产物与源码一致。
 
-## Support
-If this skill saved you hours of adapting STS2 mods or setting up Colab/Kaggle headless training, please consider giving this repo a **Star** ⭐ on GitHub — it really helps!
-
+## 支持一下
+如果这个 Skill 帮你省下了大量适配 STS2 Mod 或折腾 Colab 无头训练的时间，欢迎在右上角点个 **Star ⭐** 支持一下，感谢！
