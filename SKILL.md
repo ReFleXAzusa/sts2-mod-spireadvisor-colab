@@ -42,8 +42,10 @@ description: >-
    ```powershell
    git clone --depth 1 https://github.com/YuuLuo/spirenet.git "<work_dir>/spirenet_upstream"
    ```
-2. 查询 GitHub Latest Release（`https://api.github.com/repos/YuuLuo/spirenet/releases/latest`）获取最新官方发布的 SpireAdvisor 包与基座权重清单，记录实际拉取的 **commit SHA** 与 **Release Tag**。
-3. **基座权重稳定镜像兜底**：若上游 `YuuLuo/spirenet` 的 Release 变更、不兼容或暂时无法下载，可直接使用本仓库备份的 MIT 开源基座权重镜像（`https://github.com/ReFleXAzusa/sts2-mod-spireadvisor-colab/releases/tag/base-weights-v2.2`，含 `IRONCLAD-s49r4-h18-v97070-ema.pt`）作为热启动初始权重，确保流程稳定可复现。
+2. 查询 GitHub Latest Release（`https://api.github.com/repos/YuuLuo/spirenet/releases/latest`）获取最新官方发布的 SpireAdvisor 安装包，记录实际拉取的 **commit SHA** 与 **Release Tag**。
+3. **默认纯白板从零训练（不加载原版角色权重）**：
+   - 新 Mod 角色**默认采用纯白板随机初始化从零开始训练**（如 4M 轻量模型起手，或 19M 独立从零训练），避免引入原版角色的先验打法偏好；
+   - 仅当用户提供**自己的旧版 Mod 权重**（如跨版本续训 / 4M 蒸馏到 19M）或**显式要求用原版权重热启动**时，才传入 `--init-pt`（本仓库的 `base-weights-v2.2` 仅作可选镜像备份，不作为默认起点）。
 
 ### 阶段 3：适配 Mod 到 SpireHost（无头宿主）与 SpireAdvisor
 详细避坑规则见 [references/colab_pitfalls_and_fixes.md](references/colab_pitfalls_and_fixes.md)，核心步骤：
@@ -73,7 +75,7 @@ description: >-
    - `sync_to_drive()` / `restore_from_drive()` 必须**同时增量同步** `ckpt/latest.pt`、`<Mod>-SpireNet.pt`、`<Mod>-Best.pt`、`metrics.jsonl`、`evaluations/`、`exit_bank/`、`macro3_gate.json` 与 `macro3_pilot/`；
    - 后台固定 64 局评估单轮预算设为 `round_budget_s = 3600`。
 2. **生成开箱即用的 Google Colab 笔记本（默认 3 个，放进 `ColabUpload/`）**：
-   - **`<Mod>_Colab_Train.ipynb`（必须使用 `scripts/generate_colab_train_nb.py` 的标准 6 格格式）**：
+   - **`<Mod>_Colab_Train.ipynb`（必须使用 `scripts/generate_colab_train_nb.py` 的标准 6 格格式，默认不传 `--init-pt` 纯白板从零训练）**：
      - 顶部说明格 → 格 1 挂载 Drive & 检查 GPU/vCPU → 格 2 路径配置与断言 → 格 3 `--check` 环境自检 → 格 4 `setsid nohup` 后台启动 + `serve_kernel_port_as_iframe(..., path='/dashboard.html', height='780')` 内嵌详细胜率面板 → **格 5 `!tail -n 40 -f` 持续跟踪日志（明确写清：保持此格运行是为了防止 Google Colab 因约 90 分钟空闲而断连回收虚拟机，停止此格不会杀死后台训练）** → 格 6 `--stop` 安全暂停并同步 Google Drive；
    - **`<Mod>_Colab_BlindEval.ipynb`（默认提供 Colab 版）**：挂载 Google Drive，在 Colab GPU 上对指定权重执行 500 局全新随机种子纯单局 No-SL 盲测（EMA 贪心、Wilson 95% 区间、致死敌人 Top 5）；
    - **`<Mod>_Colab_CardPickRate.ipynb`（默认提供 Colab 版）**：挂载 Google Drive，在 Colab 上生成中文卡牌抓率全榜（总抓率、首遇抓率、一/二/三幕抓率、复抓率、抓后胜率）；

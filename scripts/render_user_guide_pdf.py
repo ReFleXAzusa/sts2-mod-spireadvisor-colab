@@ -68,7 +68,7 @@ def build_markdown(args: argparse.Namespace) -> str:
 | `{args.advisor_zip}` | 已适配本 Mod 的最新版 Windows SpireAdvisor 实战助手 | 解压/安装至本地 STS2 游戏 `mods/` 目录 |
 
 ## 二、第一步：在 Google Colab 上启动无头训练
-1. 打开 Google Drive，新建目录 `MyDrive/{args.drive_folder}/`，把 `{args.pyz_name}` 上传进去（若有初始迁移权重也一并放入）。
+1. 打开 Google Drive，新建目录 `MyDrive/{args.drive_folder}/`，把 `{args.pyz_name}` 上传进去（默认纯白板从零开始训练；仅在续训旧版 Mod 权重或显式指定热启动时才需放入 `.pt`）。
 2. 用 Google Colab 打开 `{args.train_nb}`，点击菜单 **Runtime → Change runtime type**，选择 **L4 GPU**（推荐，T4 也可运行）。
 3. 顺序执行 **第 1 格（挂载网盘 & 查硬件）→ 第 2 格（配置路径）→ 第 3 格（`--check` 自检）**，确认通过后运行 **第 4 格** 在后台启动训练并内嵌实时可视化胜率面板。
 4. 运行并**保持第 5 格（`tail -f` 日志跟踪）一直处于运行状态**——这一格的作用是保持前端活跃，**防止 Google Colab 因约 90 分钟无交互而自动断连并回收虚拟机**；因第 4 格已使用 `setsid nohup`，手动停止第 5 格不会杀死后台训练。
@@ -213,7 +213,7 @@ def build_html(args: argparse.Namespace) -> str:
 
   <h2>二、第一步：在 Google Colab 上启动无头训练</h2>
   <ol>
-    <li>打开 Google Drive，新建目录 <code>MyDrive/{e(args.drive_folder)}/</code>，把 <code>{e(args.pyz_name)}</code> 上传进去（若有初始迁移权重也一并放入）。</li>
+    <li>打开 Google Drive，新建目录 <code>MyDrive/{e(args.drive_folder)}/</code>，把 <code>{e(args.pyz_name)}</code> 上传进去（默认纯白板从零开始训练；仅在续训旧版 Mod 权重或显式指定热启动时才需放入 <code>.pt</code>）。</li>
     <li>用 Google Colab 打开 <code>{e(args.train_nb)}</code>，点击菜单 <b>Runtime → Change runtime type</b>，选择 <b>L4 GPU</b>（12 vCPU / 22 GB 显存，性价比最高；T4 也可跑但较慢）。</li>
     <li>按顺序运行 <b>Cell 1（挂载网盘）→ Cell 2（确认路径）→ Cell 3（环境自检 <code>--check</code>）</b>，看到 <code>[CHECK] Setup OK.</code> 即说明 .NET 9、原生扩展、Mod 与权重校验全部通过。</li>
     <li>运行 <b>第 4 格</b> 在后台启动训练并内嵌实时可视化胜率面板，再运行并<b>保持第 5 格（<code>tail -f</code>）持续运行</b>——<b>第 5 格的核心作用是保持前端活跃，防止 Google Colab 因约 90 分钟无交互而自动断开并回收虚拟机</b>（因第 4 格使用 <code>setsid nohup</code>，停止第 5 格不会杀死后台训练）。</li>
